@@ -15,6 +15,24 @@
 - Светлая и тёмная темы оформления.
 - Резервное копирование и восстановление данных через JSON.
 
+## Скриншоты
+
+### Main interface
+
+| Calendar | Payments |
+|:---:|:---:|
+| ![Calendar](Screenshots/Calendar.png) | ![Payments](Screenshots/Payments.png) |
+
+| Results | Settings |
+|:---:|:---:|
+| ![Results](Screenshots/Results.png) | ![Settings](Screenshots/Settings.png) |
+
+### Color themes
+
+| Light | Lilac |
+|:---:|:---:|
+| ![Light theme](Screenshots/Light.png) | ![Lilac theme](Screenshots/Lilac.png) |
+
 ## Установка
 
 Приложение можно открыть по ссылке в браузере. Для быстрого доступа его можно установить на устройство:
