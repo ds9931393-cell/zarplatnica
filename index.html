@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17251f">
+  <title>Зарплатница</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Зарплатница">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">ЛИЧНЫЙ УЧЁТ</div>
+        <h1>Зарплатница</h1>
+      </div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Настройки">⚙</button>
+    </header>
+
+    <!-- Уведомление о доступном обновлении -->
+    <section id="updateNotice" class="update-notice hidden" aria-live="polite">
+      <div class="eyebrow">ДОСТУПНО ОБНОВЛЕНИЕ</div>
+      <h3>Новая версия Зарплатницы</h3>
+      <p>Доступна версия <strong id="updateVersion">—</strong>.</p>
+      <p class="muted">
+        Перед обновлением рекомендуем скачать резервную копию
+        ваших данных. Это позволит восстановить их, если
+        понадобится вернуться к предыдущей версии приложения.
+      </p>
+      <div class="update-actions">
+        <button type="button" class="secondary" id="updateBackupBtn">
+          Скачать копию
+        </button>
+        <button type="button" class="primary" id="applyUpdateBtn">
+          Обновить
+        </button>
+        <button type="button" class="text-btn" id="dismissUpdateBtn">
+          Позже
+        </button>
+      </div>
+      <p class="muted hidden" id="updateBackupLinkRow">
+        <a id="rollbackLink" href="#" target="_blank" rel="noopener noreferrer">
+          Открыть резервную версию приложения
+        </a>
+      </p>
+    </section>
+
+    <nav class="tabs" aria-label="Разделы">
+      <button class="tab active" data-tab="calendar">Календарь</button>
+      <button class="tab" data-tab="payments">Выплаты</button>
+      <button class="tab" data-tab="summary">Итоги</button>
+    </nav>
+
+    <section id="calendarView" class="view">
+      <div class="monthbar">
+        <button class="icon-btn" id="prevMonth" aria-label="Предыдущий месяц">‹</button>
+        <div>
+          <h2 id="monthTitle">Месяц</h2>
+          <div class="muted" id="monthSubtitle">Отметки смен и заработка</div>
+        </div>
+        <button class="icon-btn" id="nextMonth" aria-label="Следующий месяц">›</button>
+      </div>
+      <div class="weekdays">
+        <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+      </div>
+      <div class="calendar" id="calendar"></div>
+      <div class="legend">
+        <span><i class="dot work"></i> Смена</span>
+        <span><i class="dot extra"></i> Подработка</span>
+        <span><i class="dot paid"></i> Выплата</span>
+        <span><i class="dot expected"></i> Ожидается</span>
+        <span><i class="dot planned"></i> План</span>
+        <span><i class="dot absence"></i> Неявка</span>
+        <span><i class="dot vacation"></i> Отпускные</span>
+      </div>
+      <article class="panel day-panel" id="dayPanel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">ВЫБРАННЫЙ ДЕНЬ</div>
+            <h3 id="selectedDate">Выбери день</h3>
+          </div>
+          <button class="text-btn" id="editDayBtn">Изменить</button>
+        </div>
+        <div id="dayDetails" class="muted">Нажми на дату в календаре, чтобы отметить смену и заработок.</div>
+      </article>
+    </section>
+
+    <section id="paymentsView" class="view hidden">
+      <div class="section-title">
+        <div>
+          <div class="eyebrow" id="payoutHeading">ПРАВИЛО ВЫПЛАТ</div>
+          <h2>Выплаты</h2>
+        </div>
+        <button class="primary small" id="addPaymentBtn">＋ Выплата</button>
+      </div>
+      <p class="muted" id="payoutDescription">День получения и расчётный период настраиваются отдельно.</p>
+      <div id="paymentsList" class="stack"></div>
+    </section>
+
+    <section id="summaryView" class="view hidden">
+      <div class="section-title">
+        <button class="icon-btn" id="summaryPrev" aria-label="Предыдущий месяц">‹</button>
+        <div class="summary-heading">
+          <div class="eyebrow">МЕСЯЧНЫЙ ОТЧЁТ</div>
+          <h2 id="summaryTitle">Итоги</h2>
+        </div>
+        <button class="icon-btn" id="summaryNext" aria-label="Следующий месяц">›</button>
+      </div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <article class="panel">
+        <div class="eyebrow">ПРОГНОЗ ДО КОНЦА МЕСЯЦА</div>
+        <h3 id="forecastTotal">—</h3>
+        <p class="muted" id="forecastText">Прогноз будет учитывать будущие дни по шаблону графика.</p>
+      </article>
+      <article class="panel">
+        <div class="eyebrow">ПЛАНИРУЕМЫЕ СМЕНЫ</div>
+        <h3 id="plannedTotal">0 ₽</h3>
+        <p class="muted">Сумма запланированных смен за выбранный месяц. Не входит в фактическое начисление.</p>
+      </article>
+      <article class="panel vacation-panel">
+        <div class="eyebrow">ОТПУСКНОЙ СТАЖ</div>
+        <h3 id="vacationProgress">0 / 90 смен</h3>
+        <div class="progress-track">
+          <div id="vacationProgressBar" class="progress-fill"></div>
+        </div>
+        <strong id="vacationNext">Пока нет прогноза</strong>
+        <p class="muted">Считаются только фактически отработанные смены и подработки. План, неявка и отпускные не засчитываются.</p>
+      </article>
+      <article class="panel">
+        <h3>По категориям</h3>
+        <div id="categoryTotals" class="stack"></div>
+      </article>
+    </section>
+  </main>
+
+  <dialog id="dayDialog">
+    <form method="dialog" id="dayForm">
+      <div class="dialog-head">
+        <div>
+          <div class="eyebrow">ЗАПИСЬ В КАЛЕНДАРЕ</div>
+          <h2 id="dialogDate">Дата</h2>
+        </div>
+        <button class="icon-btn" value="cancel" aria-label="Закрыть">×</button>
+      </div>
+      <label class="check-row"><input type="checkbox" id="isWork"> <span>Смена фактически отработана</span></label>
+      <label class="check-row"><input type="checkbox" id="isExtra"> <span>Подработка (отработанная дополнительная смена)</span></label>
+      <label class="check-row"><input type="checkbox" id="isPlanned"> <span>План — запланировать смену</span></label>
+      <label class="check-row"><input type="checkbox" id="isAbsence"> <span>Неявка — смена по графику не отработана</span></label>
+      <label class="field">Отпускные за день, ₽<input id="vacationPay" type="number" min="0" step="0.01" placeholder="Например, 1000"></label>
+      <p class="muted">Отпускные добавляют доход, но не считаются отработанной сменой.</p>
+      <div id="earningChecks" class="earning-checks"></div>
+      <label class="field">Комментарий<textarea id="dayNote" rows="2" placeholder="Например: подменил коллегу"></textarea></label>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="clearDayBtn">Очистить день</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <div class="dialog-head">
+        <div>
+          <div class="eyebrow">ПЕРСОНАЛЬНЫЕ ПАРАМЕТРЫ</div>
+          <h2>Настройки</h2>
+        </div>
+        <button class="icon-btn" value="cancel">×</button>
+      </div>
+      <h3>Рабочий график</h3>
+      <p class="muted">Укажи количество рабочих и выходных дней подряд и дату, с которой начинается цикл. Пока дата не выбрана, календарь не предполагает смены автоматически.</p>
+      <div class="form-grid">
+        <label class="field">Рабочих дней подряд<input id="workDays" type="number" min="1" max="30" value="2"></label>
+        <label class="field">Выходных подряд<input id="restDays" type="number" min="1" max="30" value="2"></label>
+      </div>
+      <label class="field">Первый день цикла<input id="cycleStart" type="date"></label>
+      <h3>Правила выплат</h3>
+      <p class="muted">Настрой отдельно день поступления денег и период, за который рассчитывается зарплата.</p>
+      <label class="field">Когда выплачивают<select id="payoutMode"><option value="weekday">В определённый день недели</option><option value="month">В определённое число месяца</option></select></label>
+      <label class="field" id="weekdayRule">День недели<select id="payoutWeekday"><option value="1">Понедельник</option><option value="2">Вторник</option><option value="3">Среда</option><option value="4">Четверг</option><option value="5">Пятница</option><option value="6">Суббота</option><option value="0">Воскресенье</option></select></label>
+      <label class="field hidden" id="monthdayRule">Дата выплаты<select id="payoutMonthDay"><option value="1">1-е число</option><option value="2">2-е число</option><option value="3">3-е число</option><option value="4">4-е число</option><option value="5">5-е число</option><option value="6">6-е число</option><option value="7">7-е число</option><option value="8">8-е число</option><option value="9">9-е число</option><option value="10">10-е число</option><option value="11">11-е число</option><option value="12">12-е число</option><option value="13">13-е число</option><option value="14">14-е число</option><option value="15">15-е число</option><option value="16">16-е число</option><option value="17">17-е число</option><option value="18">18-е число</option><option value="19">19-е число</option><option value="20">20-е число</option><option value="21">21-е число</option><option value="22">22-е число</option><option value="23">23-е число</option><option value="24">24-е число</option><option value="25">25-е число</option><option value="26">26-е число</option><option value="27">27-е число</option><option value="28">28-е число</option><option value="29">29-е число</option><option value="30">30-е число</option><option value="31">31-е число</option><option value="last">Последний день месяца</option></select></label>
+      <label class="field">Расчётный период<select id="periodMode"><option value="previous_week">Предыдущая календарная неделя (пн–вс)</option><option value="last_14_days">Последние 14 дней до выплаты</option><option value="previous_month">Предыдущий календарный месяц</option></select></label>
+      <h3>Виды заработка</h3>
+      <p class="muted">Создай категории дохода и укажи ставку. Сумма будет фиксироваться в записи дня при отметке категории.</p>
+      <div id="categoryEditor" class="stack"></div>
+      <div class="inline-add">
+        <input id="newCategoryName" placeholder="Название, например «Вождение»">
+        <input id="newCategoryRate" type="number" min="0" placeholder="₽" inputmode="decimal">
+        <button type="button" class="secondary" id="addCategoryBtn">Добавить</button>
+      </div>
+      <label class="field">Ориентировочная ставка налога, %<input id="taxRate" type="number" min="0" max="100" step="0.1" value="6"></label>
+      <h3>Отпускной стаж</h3>
+      <p class="muted">Укажи дату начала учёта. Право на отпуск возникает после 90 фактически отработанных смен, включая подработки. При добавлении фактического отпуска списывается 90 смен, остаток переносится.</p>
+      <label class="field">Начало учёта отработанных смен<input id="vacationStart" type="date"></label>
+      <label class="field">Смен для возникновения права<input id="vacationEntitlement" type="number" min="1" max="500" value="90"></label>
+      <div class="subsection">
+        <strong>Фактически использованные отпуска</strong>
+        <div class="form-grid">
+          <label class="field">С даты<input id="vacationRecordStart" type="date"></label>
+          <label class="field">По дату включительно<input id="vacationRecordEnd" type="date"></label>
+        </div>
+        <button type="button" class="secondary" id="addVacationBtn">Добавить отпуск</button>
+        <div id="vacationList" class="stack"></div>
+      </div>
+      <h3>Оформление</h3>
+      <label class="field">Тема приложения<select id="themeSelect"><option value="light">Светлая</option><option value="dark">Тёмная</option><option value="lilac">Сиреневая</option></select></label>
+      <h3>Данные и резервные копии</h3>
+      <p class="muted">Сохрани все календарные записи, выплаты, категории и настройки в отдельный JSON-файл. Восстановление заменит текущие данные содержимым копии.</p>
+      <div class="import-row backup-actions">
+        <button type="button" class="secondary" id="exportBackupBtn">Скачать резервную копию</button>
+        <button type="button" class="secondary" id="restoreBackupBtn">Восстановить из копии</button>
+        <input id="restoreBackupFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="dialog-actions">
+        <button class="primary" value="save" id="saveSettingsBtn">Готово</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="paymentDialog">
+    <form method="dialog" id="paymentForm">
+      <div class="dialog-head">
+        <div>
+          <div class="eyebrow">УЧЁТ ПОСТУПЛЕНИЯ</div>
+          <h2 id="paymentDialogTitle">Новая выплата</h2>
+        </div>
+        <button class="icon-btn" value="cancel">×</button>
+      </div>
+      <label class="field">Дата получения<input id="paymentDate" type="date" required></label>
+      <div class="form-grid">
+        <label class="field">Период с<input id="periodStart" type="date" required></label>
+        <label class="field">Период по<input id="periodEnd" type="date" required></label>
+      </div>
+      <label class="field">Начислено по отметкам за период, ₽<input id="paymentAccrued" type="number" readonly></label>
+      <label class="field">Фактически поступило на карту, ₽<input id="paymentGross" type="number" min="0" step="0.01" required></label>
+      <label class="field">Фактический налог, ₽ <span class="muted">(можно оставить расчётный)</span><input id="paymentTax" type="number" min="0" step="0.01"></label>
+      <div class="calc-preview" id="paymentCalc">На руки: —</div>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="cancelPaymentBtn">Отмена</button>
+        <button class="primary" id="savePaymentBtn" value="save">Сохранить выплату</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="categoryDialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h2>Изменить категорию</h2>
+        <button class="icon-btn" value="cancel">×</button>
+      </div>
+      <p class="muted">Новая ставка будет применяться только к будущим отметкам. Старые суммы останутся прежними.</p>
+      <label class="field">Название<input id="editCategoryName"></label>
+      <label class="field">Новая ставка, ₽<input id="editCategoryRate" type="number" min="0" step="0.01"></label>
+      <div class="dialog-actions">
+        <button class="primary" id="saveCategoryEdit" value="save">Сохранить новую ставку</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
